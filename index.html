@@ -4,54 +4,254 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>U-Tech Scanner Test</title>
+<title>U-Tech Dispatch V2.0</title>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
-body{font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:20px}
-main{max-width:500px;margin:auto;background:white;padding:20px;border-radius:12px}
-h1{color:#c91e28;text-align:center}
-button{width:100%;padding:16px;border:0;border-radius:8px;background:#c91e28;color:white;font-size:17px;margin:6px 0}
-#reader{width:100%}
-#result{padding:15px;background:#eee;overflow-wrap:anywhere}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:15px}
+main{max-width:850px;margin:auto;background:white;padding:20px;border-radius:14px}
+h1{color:#c91e28;text-align:center;margin-bottom:5px}
+.subtitle{text-align:center;color:#666;margin-bottom:20px}
+button{padding:14px;border:0;border-radius:8px;background:#c91e28;color:white;font-size:16px;margin:5px 0;cursor:pointer}
+.full{width:100%}
+.dark{background:#222}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:#f3f4f6;padding:15px;border-radius:10px}
+.count{font-size:32px;font-weight:bold}
+#total{font-size:46px;color:#16803d;font-weight:bold;text-align:center}
+#status{padding:16px;background:#eee;border-radius:8px;margin:10px 0;text-align:center;overflow-wrap:anywhere}
+#reader{width:100%;max-width:500px;margin:auto}
+input,select{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:6px;margin:5px 0}
+small{color:#666}
 </style>
 </head>
 <body>
 <main>
 <h1>U-Tech</h1>
-<h3>Courier Scanner V2.0 — Test</h3>
-<button onclick="startScan()">START CAMERA</button>
+<div class="subtitle">Courier Manifest System V2.0</div>
+<small>TEST MODE — No database connection</small>
+
+<div class="card">
+<strong id="staff">Please scan staff badge</strong>
+<br>
+<button class="dark" onclick="switchStaff()">Switch Staff</button>
+</div>
+
+<div id="status">Ready to scan staff ID</div>
+
+<button class="full" onclick="startCamera()">START CAMERA</button>
 <div id="reader"></div>
-<button onclick="stopScan()">STOP CAMERA</button>
-<p>Scan Result:</p>
-<div id="result">Ready to scan</div>
+<button class="full dark" onclick="stopCamera()">STOP CAMERA</button>
+
+<input id="manual" placeholder="USB Scanner / Manual Scan">
+<button class="full dark" onclick="manualScan()">ADD SCAN</button>
+
+<p style="text-align:center">Total Parcels</p>
+<div id="total">0</div>
+
+<div class="grid">
+<div class="card">SPX<div class="count" id="spx">0</div></div>
+<div class="card">J&T<div class="count" id="jt">0</div></div>
+<div class="card">Ninja Van<div class="count" id="ninja">0</div></div>
+<div class="card">BEST Express<div class="count" id="best">0</div></div>
+<div class="card">Other<div class="count" id="other">0</div></div>
+<div class="card">Duplicate<div class="count" id="dup">0</div></div>
+</div>
+
+<h3>Recent Scans</h3>
+<div id="history"></div>
+<button class="full dark" onclick="exportCSV()">EXPORT TEST RECORDS</button>
 </main>
+
 <script>
-let scanner;
-async function startScan(){
- const result=document.getElementById("result");
- if(scanner)return;
+let scanner=null;
+let staffName="";
+let staffCode="";
+let staffMap=new Map();
+let records=[];
+let duplicates=0;
+let last="";
+let lastTime=0;
+let audio;
+let busy=false;
+
+function beep(ok){
  try{
+  if(!audio)return;
+  const o=audio.createOscillator();
+  const g=audio.createGain();
+  o.connect(g);
+  g.connect(audio.destination);
+  o.frequency.value=ok?1100:280;
+  g.gain.value=0.15;
+  o.start();
+  o.stop(audio.currentTime+(ok?0.12:0.35));
+ }catch(e){}
+}
+
+function status(message,ok){
+ const el=document.getElementById("status");
+ el.textContent=message;
+ el.style.background=ok?"#dcfce7":"#fee2e2";
+ el.style.color=ok?"#166534":"#991b1b";
+ beep(ok);
+}
+
+function switchStaff(){
+ staffName="";
+ staffCode="";
+ last="";
+ document.getElementById("staff").textContent="Please scan staff badge";
+ status("Scan next staff badge",true);
+}
+
+function detectCourier(code){
+ if(/^SPXMY[A-Z0-9]+$/i.test(code))return "SPX";
+ if(/^MYNJV[0-9]+$/i.test(code))return "Ninja Van";
+ if(/^680[0-9]{12}$/.test(code))return "J&T";
+ return "";
+}
+
+function processScan(raw){
+ const code=String(raw).trim();
+ if(!code||busy)return;
+ const now=Date.now();
+ if(code===last&&now-lastTime<2500)return;
+ last=code;
+ lastTime=now;
+
+ if(!staffName){
+  if(!/^[a-f0-9]{32}$/i.test(code)){
+   status("Please scan staff badge first",false);
+   return;
+  }
+  busy=true;
+  const key=code.toLowerCase();
+  let name=staffMap.get(key);
+  if(!name){
+   name=prompt("First-time test registration: Enter staff name");
+  }
+  busy=false;
+  if(!name||!name.trim())return;
+  staffCode=key;
+  staffName=name.trim();
+  staffMap.set(key,staffName);
+  document.getElementById("staff").textContent="Welcome, "+staffName;
+  status("STAFF IDENTIFIED: "+staffName,true);
+  return;
+ }
+
+ if(/^[a-f0-9]{32}$/i.test(code)){
+  status("Staff badge detected. Use Switch Staff.",false);
+  return;
+ }
+
+ if(records.some(r=>r.tracking===code.toUpperCase())){
+  duplicates++;
+  document.getElementById("dup").textContent=duplicates;
+  status("DUPLICATE PARCEL: "+code,false);
+  return;
+ }
+
+ let courier=detectCourier(code);
+
+ if(!courier){
+  if(!/^[A-Z0-9-]{8,35}$/i.test(code)){
+   status("Invalid or unsupported tracking code",false);
+   return;
+  }
+  busy=true;
+  courier=prompt("Unknown courier. Enter SPX, J&T, Ninja Van, BEST Express or Other:");
+  busy=false;
+  if(!["SPX","J&T","Ninja Van","BEST Express","Other"].includes(courier))return;
+ }
+
+ let platform=courier==="SPX"?"Shopee":
+ (courier==="J&T"||courier==="Ninja Van")?"TikTok":"Unconfirmed";
+
+ records.push({
+  tracking:code.toUpperCase(),
+  courier:courier,
+  platform:platform,
+  staff:staffName,
+  time:new Date().toISOString()
+ });
+
+ status("SCAN SUCCESS: "+courier+" | "+code,true);
+ render();
+}
+
+function render(){
+ document.getElementById("total").textContent=records.length;
+ const groups={"SPX":"spx","J&T":"jt","Ninja Van":"ninja","BEST Express":"best","Other":"other"};
+ Object.keys(groups).forEach(c=>{
+  document.getElementById(groups[c]).textContent=
+  records.filter(r=>r.courier===c).length;
+ });
+ const history=document.getElementById("history");
+ history.replaceChildren();
+ records.slice(-10).reverse().forEach(r=>{
+  const p=document.createElement("p");
+  p.textContent=r.courier+" | "+r.tracking+" | "+r.staff;
+  history.appendChild(p);
+ });
+}
+
+async function startCamera(){
+ try{
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  await audio.resume();
+  if(scanner)return;
   scanner=new Html5Qrcode("reader");
   await scanner.start(
    {facingMode:"environment"},
    {fps:10},
-   function(text){
-    result.textContent=text;
-    if(navigator.vibrate)navigator.vibrate(100);
-   },
-   function(){}
+   processScan,
+   ()=>{}
   );
  }catch(e){
   scanner=null;
-  result.textContent="Camera Error: "+e;
+  status("Camera Error: "+e,false);
  }
 }
-async function stopScan(){
+
+async function stopCamera(){
  if(scanner){
   await scanner.stop();
   scanner.clear();
   scanner=null;
  }
+}
+
+function manualScan(){
+ const input=document.getElementById("manual");
+ processScan(input.value);
+ input.value="";
+ input.focus();
+}
+
+document.getElementById("manual").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
+  e.preventDefault();
+  manualScan();
+ }
+});
+
+function exportCSV(){
+ const cell=v=>{
+  let s=String(v);
+  if(/^[=+@-]/.test(s))s="'"+s;
+  return '"'+s.replace(/"/g,'""')+'"';
+ };
+ const rows=[["Tracking","Courier","Platform (Suggested)","Staff","Time"]];
+ records.forEach(r=>rows.push([r.tracking,r.courier,r.platform,r.staff,r.time]));
+ const blob=new Blob([rows.map(r=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="U-Tech-Test-Records.csv";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 </script>
 </body>
