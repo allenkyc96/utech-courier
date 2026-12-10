@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U-Tech Scanner Test</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:20px}
+main{max-width:500px;margin:auto;background:white;padding:20px;border-radius:12px}
+h1{color:#c91e28;text-align:center}
+button{width:100%;padding:16px;border:0;border-radius:8px;background:#c91e28;color:white;font-size:17px;margin:6px 0}
+#reader{width:100%}
+#result{padding:15px;background:#eee;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>U-Tech</h1>
+<h3>Courier Scanner V2.0 — Test</h3>
+<button onclick="startScan()">START CAMERA</button>
+<div id="reader"></div>
+<button onclick="stopScan()">STOP CAMERA</button>
+<p>Scan Result:</p>
+<div id="result">Ready to scan</div>
+</main>
+<script>
+let scanner;
+async function startScan(){
+ const result=document.getElementById("result");
+ if(scanner)return;
+ try{
+  scanner=new Html5Qrcode("reader");
+  await scanner.start(
+   {facingMode:"environment"},
+   {fps:10},
+   function(text){
+    result.textContent=text;
+    if(navigator.vibrate)navigator.vibrate(100);
+   },
+   function(){}
+  );
+ }catch(e){
+  scanner=null;
+  result.textContent="Camera Error: "+e;
+ }
+}
+async function stopScan(){
+ if(scanner){
+  await scanner.stop();
+  scanner.clear();
+  scanner=null;
+ }
+}
+</script>
+</body>
+</html>
