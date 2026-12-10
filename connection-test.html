@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1">
+<title>U-Tech Connection Test</title>
+<style>
+*{box-sizing:border-box}
+body{
+font-family:Arial,sans-serif;
+background:#f3f4f6;
+padding:20px;
+}
+main{
+max-width:500px;
+margin:auto;
+background:white;
+padding:25px;
+border-radius:12px;
+}
+h1{color:#c91e28;text-align:center}
+input,button{
+width:100%;
+padding:15px;
+margin:8px 0;
+border-radius:8px;
+font-size:16px;
+}
+input{border:1px solid #ccc}
+button{
+background:#c91e28;
+color:white;
+border:0;
+cursor:pointer;
+}
+#result{
+padding:15px;
+background:#eee;
+overflow-wrap:anywhere;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>U-Tech</h1>
+<h3>Database Connection Test</h3>
+
+<button onclick="testConnection(false)">
+TEST CONNECTION
+</button>
+
+<input id="key" type="password"
+placeholder="Private API Key"
+autocomplete="off">
+
+<input id="badge" type="text"
+placeholder="Staff QR Code Raw Data"
+autocomplete="off">
+
+<button onclick="testConnection(true)">
+TEST STAFF LOOKUP
+</button>
+
+<div id="result">Ready</div>
+</main>
+
+<script>
+const API =
+"https://script.google.com/macros/s/AKfycby0TUHwYW2hFFE6tCIeCZpiTst6SXvYZZWhijSRXoRqlR0vIaxR4KOf4oLsLWdu9VzrQg/exec";
+
+async function testConnection(auth){
+ const result=document.getElementById("result");
+
+ const key=auth
+ ?document.getElementById("key").value.trim()
+ :"invalid";
+
+ const badge=auth
+ ?document.getElementById("badge").value.trim()
+ :"TEST";
+
+ if(auth&&(!key||!badge)){
+  result.textContent="Please enter key and badge.";
+  return;
+ }
+
+ result.textContent="Connecting...";
+
+ try{
+  const response=await fetch(API,{
+   method:"POST",
+   redirect:"follow",
+   credentials:"omit",
+   headers:{
+    "Content-Type":"text/plain;charset=utf-8"
+   },
+   body:JSON.stringify({
+    key:key,
+    action:"lookupStaff",
+    qrCode:badge
+   })
+  });
+
+  const data=await response.json();
+
+  if(!auth&&data.message==="Unauthorized access"){
+   result.style.background="#dcfce7";
+   result.textContent=
+   "PASS: Server connected. Unauthorized access blocked.";
+  }else if(auth&&data.success){
+   result.style.background="#dcfce7";
+   result.textContent=
+   "PASS: Welcome, "+data.staffName;
+  }else{
+   result.style.background="#fee2e2";
+   result.textContent=
+   data.message||"Unexpected response";
+  }
+
+ }catch(e){
+  result.style.background="#fee2e2";
+  result.textContent=
+  "Connection Error: "+e.message;
+ }finally{
+  document.getElementById("key").value="";
+  document.getElementById("badge").value="";
+ }
+}
+</script>
+</body>
+</html>
