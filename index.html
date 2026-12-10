@@ -1,11 +1,12 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>U-Tech Dispatch V2.0</title>
+<title>U-Tech Courier V2.0</title>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:15px}
@@ -13,6 +14,7 @@ main{max-width:850px;margin:auto;background:white;padding:20px;border-radius:14p
 h1{color:#c91e28;text-align:center;margin-bottom:5px}
 .subtitle{text-align:center;color:#666;margin-bottom:20px}
 button{padding:14px;border:0;border-radius:8px;background:#c91e28;color:white;font-size:16px;margin:5px 0;cursor:pointer}
+button:disabled{opacity:.5}
 .full{width:100%}
 .dark{background:#222}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -23,236 +25,622 @@ button{padding:14px;border:0;border-radius:8px;background:#c91e28;color:white;fo
 #reader{width:100%;max-width:500px;margin:auto}
 input,select{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:6px;margin:5px 0}
 small{color:#666}
+.hidden{display:none}
 </style>
 </head>
+
 <body>
 <main>
-<h1>U-Tech</h1>
-<div class="subtitle">Courier Manifest System V2.0</div>
-<small>TEST MODE — No database connection</small>
 
-<div class="card">
-<strong id="staff">Please scan staff badge</strong>
-<br>
-<button class="dark" onclick="switchStaff()">Switch Staff</button>
+<h1>U-Tech</h1>
+<div class="subtitle">
+Courier Manifest System V2.0
 </div>
 
-<div id="status">Ready to scan staff ID</div>
+<div id="authorization" class="card">
+<strong>Device Authorization</strong>
 
-<button class="full" onclick="startCamera()">START CAMERA</button>
+<input id="apiKey"
+type="password"
+placeholder="Private API Key"
+autocomplete="off">
+
+<button class="full"
+onclick="authorizeDevice()">
+AUTHORIZE DEVICE
+</button>
+
+<small>
+Authorized company devices only.
+</small>
+</div>
+
+<div id="app" class="hidden">
+
+<div class="card">
+<strong id="staff">
+Please scan staff badge
+</strong>
+<br>
+
+<button class="dark"
+onclick="switchStaff()">
+Switch Staff
+</button>
+
+<button class="dark"
+onclick="logoutDevice()">
+Disconnect
+</button>
+</div>
+
+<div id="status">
+Ready to scan staff badge
+</div>
+
+<label>Platform</label>
+
+<select id="platform">
+<option value="">Select platform</option>
+<option value="Shopee">Shopee</option>
+<option value="TikTok">TikTok</option>
+<option value="Other">Other</option>
+</select>
+
+<button class="full"
+onclick="startCamera()">
+START CAMERA
+</button>
+
 <div id="reader"></div>
-<button class="full dark" onclick="stopCamera()">STOP CAMERA</button>
 
-<input id="manual" placeholder="USB Scanner / Manual Scan">
-<button class="full dark" onclick="manualScan()">ADD SCAN</button>
+<button class="full dark"
+onclick="stopCamera()">
+STOP CAMERA
+</button>
 
-<p style="text-align:center">Total Parcels</p>
+<input id="manual"
+placeholder="USB Scanner / Manual Scan">
+
+<button class="full dark"
+onclick="manualScan()">
+ADD SCAN
+</button>
+
+<p style="text-align:center">
+Parcels Saved This Session
+</p>
+
 <div id="total">0</div>
 
 <div class="grid">
-<div class="card">SPX<div class="count" id="spx">0</div></div>
-<div class="card">J&T<div class="count" id="jt">0</div></div>
-<div class="card">Ninja Van<div class="count" id="ninja">0</div></div>
-<div class="card">BEST Express<div class="count" id="best">0</div></div>
-<div class="card">Other<div class="count" id="other">0</div></div>
-<div class="card">Duplicate<div class="count" id="dup">0</div></div>
+
+<div class="card">
+SPX
+<div class="count" id="spx">0</div>
 </div>
 
-<h3>Recent Scans</h3>
+<div class="card">
+J&amp;T
+<div class="count" id="jt">0</div>
+</div>
+
+<div class="card">
+Ninja Van
+<div class="count" id="ninja">0</div>
+</div>
+
+<div class="card">
+BEST Express
+<div class="count" id="best">0</div>
+</div>
+
+<div class="card">
+Other
+<div class="count" id="other">0</div>
+</div>
+
+<div class="card">
+Duplicate
+<div class="count" id="dup">0</div>
+</div>
+
+</div>
+
+<h3>Recent Saved Parcels</h3>
+
 <div id="history"></div>
-<button class="full dark" onclick="exportCSV()">EXPORT TEST RECORDS</button>
+
+</div>
+
 </main>
 
 <script>
+
+const API =
+"https://script.google.com/macros/s/AKfycby0TUHwYW2hFFE6tCIeCZpiTst6SXvYZZWhijSRXoRqlR0vIaxR4KOf4oLsLWdu9VzrQg/exec";
+
+let key="";
 let scanner=null;
-let staffName="";
 let staffCode="";
-let staffMap=new Map();
-let records=[];
-let duplicates=0;
+let staffName="";
+let busy=false;
 let last="";
 let lastTime=0;
-let audio;
-let busy=false;
+let audio=null;
+let records=[];
+let duplicates=0;
+
+async function request(action,data){
+
+ const response=await fetch(API,{
+  method:"POST",
+  redirect:"follow",
+  credentials:"omit",
+  headers:{
+   "Content-Type":"text/plain;charset=utf-8"
+  },
+  body:JSON.stringify({
+   ...data,
+   key:key,
+   action:action
+  })
+ });
+
+ return await response.json();
+}
+
+async function authorizeDevice(){
+
+ const input=document.getElementById("apiKey");
+
+ key=input.value.trim();
+
+ if(!key){
+  alert("Please enter API Key");
+  return;
+ }
+
+ try{
+
+  const result=await request(
+   "lookupStaff",
+   {qrCode:"CONNECTION_TEST"}
+  );
+
+  if(result.message!=="Staff badge not registered"){
+   throw new Error(
+    result.message||"Authorization failed"
+   );
+  }
+
+  input.value="";
+
+  document.getElementById(
+   "authorization"
+  ).classList.add("hidden");
+
+  document.getElementById(
+   "app"
+  ).classList.remove("hidden");
+
+  status(
+   "Connected. Please scan staff badge.",
+   true
+  );
+
+ }catch(e){
+
+  key="";
+  input.value="";
+  alert(e.message);
+
+ }
+}
 
 function beep(ok){
+
  try{
+
   if(!audio)return;
+
   const o=audio.createOscillator();
   const g=audio.createGain();
+
   o.connect(g);
   g.connect(audio.destination);
+
   o.frequency.value=ok?1100:280;
   g.gain.value=0.15;
+
   o.start();
-  o.stop(audio.currentTime+(ok?0.12:0.35));
+
+  o.stop(
+   audio.currentTime+(ok?0.12:0.35)
+  );
+
  }catch(e){}
 }
 
 function status(message,ok){
+
  const el=document.getElementById("status");
+
  el.textContent=message;
- el.style.background=ok?"#dcfce7":"#fee2e2";
- el.style.color=ok?"#166534":"#991b1b";
+
+ el.style.background=
+ ok?"#dcfce7":"#fee2e2";
+
+ el.style.color=
+ ok?"#166534":"#991b1b";
+
  beep(ok);
 }
 
 function switchStaff(){
- staffName="";
+
+ if(busy)return;
+
  staffCode="";
+ staffName="";
  last="";
- document.getElementById("staff").textContent="Please scan staff badge";
+ lastTime=0;
+
+ document.getElementById(
+  "staff"
+ ).textContent="Please scan staff badge";
+
  status("Scan next staff badge",true);
 }
 
+async function logoutDevice(){
+
+ if(busy)return;
+
+ await stopCamera();
+
+ key="";
+ staffCode="";
+ staffName="";
+ records=[];
+ duplicates=0;
+
+ render();
+
+ document.getElementById(
+  "app"
+ ).classList.add("hidden");
+
+ document.getElementById(
+  "authorization"
+ ).classList.remove("hidden");
+
+ document.getElementById(
+  "staff"
+ ).textContent="Please scan staff badge";
+}
+
 function detectCourier(code){
- if(/^SPXMY[A-Z0-9]+$/i.test(code))return "SPX";
- if(/^MYNJV[0-9]+$/i.test(code))return "Ninja Van";
- if(/^680[0-9]{12}$/.test(code))return "J&T";
+
+ if(/^SPXMY[A-Z0-9]+$/i.test(code))
+  return "SPX";
+
+ if(/^MYNJV[0-9]+$/i.test(code))
+  return "Ninja Van";
+
+ if(/^680[0-9]{12}$/.test(code))
+  return "J&T";
+
  return "";
 }
 
-function processScan(raw){
+async function processScan(raw){
+
  const code=String(raw).trim();
- if(!code||busy)return;
+
+ if(!code||busy||!key)return;
+
  const now=Date.now();
- if(code===last&&now-lastTime<2500)return;
+
+ if(code===last&&now-lastTime<3000)
+  return;
+
  last=code;
  lastTime=now;
+ busy=true;
 
- if(!staffName){
-  if(!/^[a-f0-9]{32}$/i.test(code)){
-   status("Please scan staff badge first",false);
+ try{
+
+  if(!staffName){
+
+   if(!/^[a-f0-9]{32}$/i.test(code)){
+
+    status(
+     "Please scan staff badge first",
+     false
+    );
+
+    return;
+   }
+
+   const result=await request(
+    "lookupStaff",
+    {qrCode:code}
+   );
+
+   if(!result.success){
+
+    status(result.message,false);
+    return;
+   }
+
+   staffCode=code;
+   staffName=result.staffName;
+
+   document.getElementById(
+    "staff"
+   ).textContent="Welcome, "+staffName;
+
+   status(
+    "STAFF IDENTIFIED: "+staffName,
+    true
+   );
+
    return;
   }
-  busy=true;
-  const key=code.toLowerCase();
-  let name=staffMap.get(key);
-  if(!name){
-   name=prompt("First-time test registration: Enter staff name");
+
+  if(/^[a-f0-9]{32}$/i.test(code)){
+
+   status(
+    "Staff badge detected. Use Switch Staff.",
+    false
+   );
+
+   return;
   }
-  busy=false;
-  if(!name||!name.trim())return;
-  staffCode=key;
-  staffName=name.trim();
-  staffMap.set(key,staffName);
-  document.getElementById("staff").textContent="Welcome, "+staffName;
-  status("STAFF IDENTIFIED: "+staffName,true);
-  return;
- }
 
- if(/^[a-f0-9]{32}$/i.test(code)){
-  status("Staff badge detected. Use Switch Staff.",false);
-  return;
- }
-
- if(records.some(r=>r.tracking===code.toUpperCase())){
-  duplicates++;
-  document.getElementById("dup").textContent=duplicates;
-  status("DUPLICATE PARCEL: "+code,false);
-  return;
- }
-
- let courier=detectCourier(code);
-
- if(!courier){
   if(!/^[A-Z0-9-]{8,35}$/i.test(code)){
-   status("Invalid or unsupported tracking code",false);
+
+   status("Invalid tracking number",false);
    return;
   }
-  busy=true;
-  courier=prompt("Unknown courier. Enter SPX, J&T, Ninja Van, BEST Express or Other:");
+
+  const platform=document.getElementById(
+   "platform"
+  ).value;
+
+  if(!platform){
+
+   status(
+    "Please select Shopee or TikTok",
+    false
+   );
+
+   return;
+  }
+
+  let courier=detectCourier(code);
+
+  if(!courier){
+
+   const choice=prompt(
+    "Confirm Courier:\n"+
+    "1 = SPX\n"+
+    "2 = J&T\n"+
+    "3 = Ninja Van\n"+
+    "4 = BEST Express\n"+
+    "5 = Flash Express\n"+
+    "6 = Pos Laju\n"+
+    "7 = DHL\n"+
+    "8 = Other"
+   );
+
+   const options={
+    "1":"SPX",
+    "2":"J&T",
+    "3":"Ninja Van",
+    "4":"BEST Express",
+    "5":"Flash Express",
+    "6":"Pos Laju",
+    "7":"DHL",
+    "8":"Other"
+   };
+
+   courier=options[choice];
+
+   if(!courier)return;
+  }
+
+  document.getElementById(
+   "status"
+  ).textContent="Saving parcel...";
+
+  const result=await request(
+   "saveParcel",
+   {
+    qrCode:staffCode,
+    tracking:code,
+    courier:courier,
+    platform:platform
+   }
+  );
+
+  if(!result.success){
+
+   if(
+    String(result.message)
+    .toLowerCase().includes("duplicate")
+   ){
+
+    duplicates++;
+    render();
+   }
+
+   status(result.message,false);
+   return;
+  }
+
+  records.push({
+   tracking:result.tracking,
+   courier:result.courier,
+   batch:result.batch,
+   staff:result.staffName,
+   platform:platform
+  });
+
+  status(
+   "SAVED: "+result.courier+
+   " | "+result.tracking+
+   " | "+result.batch,
+   true
+  );
+
+  render();
+
+ }catch(e){
+
+  status(
+   "Connection error. Check database before retrying.",
+   false
+  );
+
+ }finally{
+
   busy=false;
-  if(!["SPX","J&T","Ninja Van","BEST Express","Other"].includes(courier))return;
+
  }
-
- let platform=courier==="SPX"?"Shopee":
- (courier==="J&T"||courier==="Ninja Van")?"TikTok":"Unconfirmed";
-
- records.push({
-  tracking:code.toUpperCase(),
-  courier:courier,
-  platform:platform,
-  staff:staffName,
-  time:new Date().toISOString()
- });
-
- status("SCAN SUCCESS: "+courier+" | "+code,true);
- render();
 }
 
 function render(){
- document.getElementById("total").textContent=records.length;
- const groups={"SPX":"spx","J&T":"jt","Ninja Van":"ninja","BEST Express":"best","Other":"other"};
+
+ document.getElementById(
+  "total"
+ ).textContent=records.length;
+
+ document.getElementById(
+  "dup"
+ ).textContent=duplicates;
+
+ const groups={
+  "SPX":"spx",
+  "J&T":"jt",
+  "Ninja Van":"ninja",
+  "BEST Express":"best"
+ };
+
  Object.keys(groups).forEach(c=>{
-  document.getElementById(groups[c]).textContent=
-  records.filter(r=>r.courier===c).length;
+
+  document.getElementById(
+   groups[c]
+  ).textContent=
+  records.filter(
+   r=>r.courier===c
+  ).length;
+
  });
- const history=document.getElementById("history");
+
+ document.getElementById(
+  "other"
+ ).textContent=
+ records.filter(
+  r=>!groups[r.courier]
+ ).length;
+
+ const history=document.getElementById(
+  "history"
+ );
+
  history.replaceChildren();
- records.slice(-10).reverse().forEach(r=>{
+
+ records.slice(-15).reverse().forEach(r=>{
+
   const p=document.createElement("p");
-  p.textContent=r.courier+" | "+r.tracking+" | "+r.staff;
+
+  p.textContent=
+   r.courier+" | "+
+   r.tracking+" | "+
+   r.batch;
+
   history.appendChild(p);
+
  });
 }
 
 async function startCamera(){
+
  try{
-  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+
+  audio=audio||new(
+   window.AudioContext||
+   window.webkitAudioContext
+  )();
+
   await audio.resume();
+
   if(scanner)return;
+
   scanner=new Html5Qrcode("reader");
+
   await scanner.start(
    {facingMode:"environment"},
    {fps:10},
    processScan,
    ()=>{}
   );
+
  }catch(e){
+
   scanner=null;
   status("Camera Error: "+e,false);
+
  }
 }
 
 async function stopCamera(){
+
  if(scanner){
-  await scanner.stop();
-  scanner.clear();
+
+  try{
+
+   await scanner.stop();
+   scanner.clear();
+
+  }catch(e){}
+
   scanner=null;
+
  }
 }
 
 function manualScan(){
- const input=document.getElementById("manual");
- processScan(input.value);
+
+ if(busy)return;
+
+ const input=document.getElementById(
+  "manual"
+ );
+
+ const value=input.value;
+
  input.value="";
+
+ processScan(value);
+
  input.focus();
 }
 
-document.getElementById("manual").addEventListener("keydown",e=>{
+document.getElementById(
+ "manual"
+).addEventListener("keydown",e=>{
+
  if(e.key==="Enter"){
+
   e.preventDefault();
   manualScan();
+
  }
 });
 
-function exportCSV(){
- const cell=v=>{
-  let s=String(v);
-  if(/^[=+@-]/.test(s))s="'"+s;
-  return '"'+s.replace(/"/g,'""')+'"';
- };
- const rows=[["Tracking","Courier","Platform (Suggested)","Staff","Time"]];
- records.forEach(r=>rows.push([r.tracking,r.courier,r.platform,r.staff,r.time]));
- const blob=new Blob([rows.map(r=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
- a.href=url;
- a.download="U-Tech-Test-Records.csv";
- a.click();
- setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
 </script>
 </body>
 </html>
