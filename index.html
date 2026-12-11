@@ -4,40 +4,125 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>U-Tech Courier V2.0</title>
+<title>U-Tech Courier V2.1</title>
+
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:15px}
-main{max-width:850px;margin:auto;background:white;padding:20px;border-radius:14px}
-h1{color:#c91e28;text-align:center;margin-bottom:5px}
-.subtitle{text-align:center;color:#666;margin-bottom:20px}
-button{padding:14px;border:0;border-radius:8px;background:#c91e28;color:white;font-size:16px;margin:5px 0;cursor:pointer}
+body{
+ font-family:Arial,sans-serif;
+ background:#f3f4f6;
+ margin:0;
+ padding:15px;
+}
+main{
+ max-width:950px;
+ margin:auto;
+ background:white;
+ padding:20px;
+ border-radius:14px;
+}
+h1{
+ color:#c91e28;
+ text-align:center;
+ margin-bottom:5px;
+}
+.subtitle{
+ text-align:center;
+ color:#666;
+ margin-bottom:20px;
+}
+button{
+ padding:14px;
+ border:0;
+ border-radius:8px;
+ background:#c91e28;
+ color:white;
+ font-size:16px;
+ margin:5px 0;
+ cursor:pointer;
+}
 button:disabled{opacity:.5}
 .full{width:100%}
 .dark{background:#222}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.card{background:#f3f4f6;padding:15px;border-radius:10px}
-.count{font-size:32px;font-weight:bold}
-#total{font-size:46px;color:#16803d;font-weight:bold;text-align:center}
-#status{padding:16px;background:#eee;border-radius:8px;margin:10px 0;text-align:center;overflow-wrap:anywhere}
-#reader{width:100%;max-width:500px;margin:auto}
-input,select{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:6px;margin:5px 0}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:10px;
+}
+.card{
+ background:#f3f4f6;
+ padding:15px;
+ border-radius:10px;
+}
+.count{
+ font-size:32px;
+ font-weight:bold;
+}
+#total{
+ font-size:48px;
+ color:#16803d;
+ font-weight:bold;
+ text-align:center;
+}
+#status{
+ padding:16px;
+ background:#eee;
+ border-radius:8px;
+ margin:10px 0;
+ text-align:center;
+ overflow-wrap:anywhere;
+}
+#reader{
+ width:100%;
+ max-width:500px;
+ margin:auto;
+}
+input,select{
+ width:100%;
+ padding:13px;
+ font-size:16px;
+ border:1px solid #ccc;
+ border-radius:6px;
+ margin:5px 0;
+}
+#manual:focus{
+ border:2px solid #16803d;
+ outline:none;
+}
 small{color:#666}
 .hidden{display:none}
+.connected{
+ color:#16803d;
+ font-size:13px;
+ margin-bottom:10px;
+}
+.history-item{
+ padding:10px 0;
+ border-bottom:1px solid #ddd;
+ overflow-wrap:anywhere;
+ font-size:14px;
+}
 </style>
 </head>
 
 <body>
+
 <main>
 
 <h1>U-Tech</h1>
 <div class="subtitle">
-Courier Manifest System V2.0
+Courier Manifest System V2.1
 </div>
 
-<div id="authorization" class="card">
+<div id="loading">
+Checking device authorization...
+</div>
+
+<div id="authorization"
+class="card hidden">
+
 <strong>Device Authorization</strong>
 
 <input id="apiKey"
@@ -51,16 +136,24 @@ AUTHORIZE DEVICE
 </button>
 
 <small>
-Authorized company devices only.
+Company devices only.
+Authorization valid for 30 days.
 </small>
+
 </div>
 
 <div id="app" class="hidden">
 
+<div class="connected">
+● Device Authorized
+</div>
+
 <div class="card">
+
 <strong id="staff">
 Please scan staff badge
 </strong>
+
 <br>
 
 <button class="dark"
@@ -69,83 +162,113 @@ Switch Staff
 </button>
 
 <button class="dark"
-onclick="logoutDevice()">
+onclick="disconnectDevice()">
 Disconnect
 </button>
+
 </div>
 
 <div id="status">
-Ready to scan staff badge
+Ready to scan
 </div>
 
-<label>Platform</label>
+<div class="grid">
 
+<div>
+<label>Platform</label>
 <select id="platform">
 <option value="">Select platform</option>
 <option value="Shopee">Shopee</option>
 <option value="TikTok">TikTok</option>
 <option value="Other">Other</option>
 </select>
+</div>
 
-<button class="full"
-onclick="startCamera()">
-START CAMERA
-</button>
+<div>
+<label>Courier</label>
+<select id="courier">
+<option value="">Auto Detect</option>
+<option value="SPX">SPX</option>
+<option value="J&T">J&amp;T</option>
+<option value="Ninja Van">Ninja Van</option>
+<option value="BEST Express">BEST Express</option>
+<option value="Flash Express">Flash Express</option>
+<option value="Pos Laju">Pos Laju</option>
+<option value="DHL">DHL</option>
+<option value="Other">Other</option>
+</select>
+</div>
 
-<div id="reader"></div>
-
-<button class="full dark"
-onclick="stopCamera()">
-STOP CAMERA
-</button>
+</div>
 
 <input id="manual"
-placeholder="USB Scanner / Manual Scan">
+autocomplete="off"
+placeholder="Ready for USB Scanner / Manual Scan">
 
 <button class="full dark"
 onclick="manualScan()">
 ADD SCAN
 </button>
 
+<div class="grid">
+
+<button onclick="startCamera()">
+START CAMERA
+</button>
+
+<button class="dark"
+onclick="stopCamera()">
+STOP CAMERA
+</button>
+
+</div>
+
+<div id="reader"></div>
+
 <p style="text-align:center">
-Parcels Saved This Session
+Today's Total Parcels
 </p>
 
-<div id="total">0</div>
+<div id="total">—</div>
 
 <div class="grid">
 
 <div class="card">
 SPX
-<div class="count" id="spx">0</div>
+<div class="count" id="spx">—</div>
 </div>
 
 <div class="card">
 J&amp;T
-<div class="count" id="jt">0</div>
+<div class="count" id="jt">—</div>
 </div>
 
 <div class="card">
 Ninja Van
-<div class="count" id="ninja">0</div>
+<div class="count" id="ninja">—</div>
 </div>
 
 <div class="card">
 BEST Express
-<div class="count" id="best">0</div>
+<div class="count" id="best">—</div>
 </div>
 
 <div class="card">
-Other
-<div class="count" id="other">0</div>
+Other Courier
+<div class="count" id="other">—</div>
 </div>
 
 <div class="card">
-Duplicate
+Duplicate — This Session
 <div class="count" id="dup">0</div>
 </div>
 
 </div>
+
+<button class="full dark"
+onclick="refreshCounts()">
+REFRESH TODAY'S COUNT
+</button>
 
 <h3>Recent Saved Parcels</h3>
 
@@ -160,20 +283,26 @@ Duplicate
 const API =
 "https://script.google.com/macros/s/AKfycby0TUHwYW2hFFE6tCIeCZpiTst6SXvYZZWhijSRXoRqlR0vIaxR4KOf4oLsLWdu9VzrQg/exec";
 
-let key="";
-let scanner=null;
-let staffCode="";
-let staffName="";
-let busy=false;
-let last="";
-let lastTime=0;
-let audio=null;
-let records=[];
-let duplicates=0;
+const TOKEN_KEY = "utech_device_v21";
 
-async function request(action,data){
+const $ = id => document.getElementById(id);
 
- const response=await fetch(API,{
+let deviceToken =
+ localStorage.getItem(TOKEN_KEY) || "";
+
+let staffName = "";
+let staffId = "";
+let scanner = null;
+let busy = false;
+let audio = null;
+let duplicates = 0;
+let records = [];
+let lastCode = "";
+let lastTime = 0;
+
+async function request(action,data={}){
+
+ const response = await fetch(API,{
   method:"POST",
   redirect:"follow",
   credentials:"omit",
@@ -182,154 +311,458 @@ async function request(action,data){
   },
   body:JSON.stringify({
    ...data,
-   key:key,
-   action:action
+   action:action,
+   deviceToken:deviceToken
   })
  });
+
+ if(!response.ok){
+  throw new Error("HTTP "+response.status);
+ }
 
  return await response.json();
 }
 
-async function authorizeDevice(){
+function focusScanner(){
 
- const input=document.getElementById("apiKey");
-
- key=input.value.trim();
-
- if(!key){
-  alert("Please enter API Key");
+ if($("app").classList.contains("hidden"))
   return;
- }
+
+ $("manual").focus({
+  preventScroll:true
+ });
+}
+
+async function initAudio(){
 
  try{
+  const Audio =
+   window.AudioContext ||
+   window.webkitAudioContext;
 
-  const result=await request(
-   "lookupStaff",
-   {qrCode:"CONNECTION_TEST"}
-  );
+  if(!Audio)return;
 
-  if(result.message!=="Staff badge not registered"){
-   throw new Error(
-    result.message||"Authorization failed"
-   );
+  audio = audio || new Audio();
+
+  if(audio.state==="suspended"){
+   await audio.resume();
   }
 
-  input.value="";
-
-  document.getElementById(
-   "authorization"
-  ).classList.add("hidden");
-
-  document.getElementById(
-   "app"
-  ).classList.remove("hidden");
-
-  status(
-   "Connected. Please scan staff badge.",
-   true
-  );
-
- }catch(e){
-
-  key="";
-  input.value="";
-  alert(e.message);
-
- }
+ }catch(e){}
 }
 
 function beep(ok){
 
  try{
 
-  if(!audio)return;
+  if(!audio ||
+     audio.state!=="running")return;
 
-  const o=audio.createOscillator();
-  const g=audio.createGain();
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
 
-  o.connect(g);
-  g.connect(audio.destination);
+  osc.connect(gain);
+  gain.connect(audio.destination);
 
-  o.frequency.value=ok?1100:280;
-  g.gain.value=0.15;
+  osc.frequency.value =
+   ok ? 1200 : 250;
 
-  o.start();
+  gain.gain.value = 0.12;
 
-  o.stop(
-   audio.currentTime+(ok?0.12:0.35)
+  osc.start();
+  osc.stop(
+   audio.currentTime +
+   (ok ? 0.12 : 0.35)
   );
 
  }catch(e){}
 }
 
+document.addEventListener(
+ "pointerdown",initAudio
+);
+
+document.addEventListener(
+ "keydown",initAudio
+);
+
 function status(message,ok){
 
- const el=document.getElementById("status");
+ $("status").textContent = message;
 
- el.textContent=message;
+ $("status").style.background =
+  ok ? "#dcfce7" : "#fee2e2";
 
- el.style.background=
- ok?"#dcfce7":"#fee2e2";
-
- el.style.color=
- ok?"#166534":"#991b1b";
-
- beep(ok);
+ $("status").style.color =
+  ok ? "#166534" : "#991b1b";
 }
 
-function switchStaff(){
+function clearCounts(){
+
+ ["total","spx","jt","ninja",
+  "best","other"].forEach(id=>{
+   $(id).textContent="—";
+  });
+}
+
+function renderCounts(counts){
+
+ if(!counts){
+  clearCounts();
+  return;
+ }
+
+ $("total").textContent =
+  counts.total || 0;
+
+ $("spx").textContent =
+  counts.SPX || 0;
+
+ $("jt").textContent =
+  counts["J&T"] || 0;
+
+ $("ninja").textContent =
+  counts["Ninja Van"] || 0;
+
+ $("best").textContent =
+  counts["BEST Express"] || 0;
+
+ $("other").textContent =
+  counts.Other || 0;
+}
+
+function renderHistory(){
+
+ $("dup").textContent = duplicates;
+
+ $("history").replaceChildren();
+
+ records.slice(-20)
+  .reverse().forEach(r=>{
+
+   const item =
+    document.createElement("div");
+
+   item.className="history-item";
+
+   item.textContent =
+    r.courier+" | "+
+    r.tracking+" | "+
+    r.batch;
+
+   $("history").appendChild(item);
+  });
+}
+
+function showAuthorization(){
+
+ $("loading").classList.add("hidden");
+ $("app").classList.add("hidden");
+
+ $("authorization")
+  .classList.remove("hidden");
+}
+
+function showApp(){
+
+ $("loading").classList.add("hidden");
+
+ $("authorization")
+  .classList.add("hidden");
+
+ $("app").classList.remove("hidden");
+
+ focusScanner();
+}
+
+function clearStaff(){
+
+ staffName="";
+ staffId="";
+
+ $("staff").textContent =
+  "Please scan staff badge";
+
+ clearCounts();
+}
+
+function setStaff(staff){
+
+ staffName = staff.staffName;
+ staffId = staff.staffId;
+
+ $("staff").textContent =
+  "Welcome, "+staffName;
+}
+
+function handleFailure(result){
+
+ if(
+  result.message ===
+  "Device authorization expired"
+ ){
+
+  localStorage.removeItem(TOKEN_KEY);
+  deviceToken="";
+  clearStaff();
+  stopCamera();
+  showAuthorization();
+
+  alert("Please authorize device again.");
+
+ }else if(
+  result.message ===
+   "Please scan staff badge" ||
+  result.message ===
+   "Staff inactive" ||
+  result.message ===
+   "Staff badge not registered"
+ ){
+
+  clearStaff();
+  status(result.message,false);
+
+ }else{
+
+  status(
+   result.message || "Request failed",
+   false
+  );
+
+ }
+
+ beep(false);
+}
+
+async function authorizeDevice(){
 
  if(busy)return;
 
- staffCode="";
- staffName="";
- last="";
- lastTime=0;
+ const key=$("apiKey").value.trim();
 
- document.getElementById(
-  "staff"
- ).textContent="Please scan staff badge";
+ if(!key){
+  alert("Please enter API Key");
+  return;
+ }
 
- status("Scan next staff badge",true);
+ busy=true;
+
+ try{
+
+  const result=await request(
+   "authorizeDevice",{key:key}
+  );
+
+  if(!result.success){
+   throw new Error(result.message);
+  }
+
+  deviceToken=result.deviceToken;
+
+  localStorage.setItem(
+   TOKEN_KEY,deviceToken
+  );
+
+  clearStaff();
+  showApp();
+
+  status(
+   "Device authorized. Scan staff badge.",
+   true
+  );
+
+ }catch(e){
+
+  alert(e.message);
+
+ }finally{
+
+  $("apiKey").value="";
+  busy=false;
+  focusScanner();
+
+ }
 }
 
-async function logoutDevice(){
+async function restoreSession(){
 
  if(busy)return;
 
- await stopCamera();
+ if(!deviceToken){
+  showAuthorization();
+  return;
+ }
 
- key="";
- staffCode="";
- staffName="";
- records=[];
- duplicates=0;
+ busy=true;
 
- render();
+ try{
 
- document.getElementById(
-  "app"
- ).classList.add("hidden");
+  const result=await request(
+   "restoreSession"
+  );
 
- document.getElementById(
-  "authorization"
- ).classList.remove("hidden");
+  if(!result.success){
 
- document.getElementById(
-  "staff"
- ).textContent="Please scan staff badge";
+   if(result.message===
+     "Device authorization expired"){
+
+    localStorage.removeItem(TOKEN_KEY);
+    deviceToken="";
+    clearStaff();
+    showAuthorization();
+
+   }else{
+
+    throw new Error(result.message);
+
+   }
+
+   return;
+  }
+
+  showApp();
+
+  if(result.staff){
+
+   setStaff(result.staff);
+   renderCounts(result.counts);
+
+   status(
+    "Staff session restored: "+
+    staffName,true
+   );
+
+  }else{
+
+   clearStaff();
+
+   status(
+    "Please scan staff badge",
+    true
+   );
+
+  }
+
+ }catch(e){
+
+  $("loading").classList.add("hidden");
+
+  showApp();
+  clearStaff();
+
+  status(
+   "Cannot restore session. Refresh to retry.",
+   false
+  );
+
+ }finally{
+
+  busy=false;
+  focusScanner();
+
+ }
+}
+
+async function switchStaff(){
+
+ if(busy)return;
+
+ busy=true;
+
+ try{
+
+  const result=await request(
+   "switchStaff"
+  );
+
+  if(!result.success){
+   handleFailure(result);
+   return;
+  }
+
+  clearStaff();
+
+  lastCode="";
+  lastTime=0;
+
+  status(
+   "Scan next staff badge",
+   true
+  );
+
+ }catch(e){
+
+  status("Connection error",false);
+
+ }finally{
+
+  busy=false;
+  focusScanner();
+
+ }
+}
+
+async function disconnectDevice(){
+
+ if(busy)return;
+
+ if(!confirm("Disconnect this device?"))
+  return;
+
+ busy=true;
+
+ try{
+
+  const result=await request(
+   "disconnectDevice"
+  );
+
+  if(!result.success &&
+     result.message!==
+     "Device authorization expired"){
+
+   throw new Error(result.message);
+  }
+
+  await stopCamera();
+
+  localStorage.removeItem(TOKEN_KEY);
+
+  deviceToken="";
+  records=[];
+  duplicates=0;
+
+  clearStaff();
+  renderHistory();
+  showAuthorization();
+
+ }catch(e){
+
+  status(
+   "Disconnect failed. Please retry.",
+   false
+  );
+
+ }finally{
+
+  busy=false;
+
+ }
 }
 
 function detectCourier(code){
 
- if(/^SPXMY[A-Z0-9]+$/i.test(code))
+ if(/^SPXMY[A-Z0-9]+$/i.test(code)){
   return "SPX";
+ }
 
- if(/^MYNJV[0-9]+$/i.test(code))
+ if(/^MYNJV[0-9]+$/i.test(code)){
   return "Ninja Van";
+ }
 
- if(/^680[0-9]{12}$/.test(code))
+ if(/^680[0-9]{12}$/.test(code)){
   return "J&T";
+ }
 
  return "";
 }
@@ -338,14 +771,15 @@ async function processScan(raw){
 
  const code=String(raw).trim();
 
- if(!code||busy||!key)return;
+ if(!code || busy || !deviceToken)
+  return;
 
  const now=Date.now();
 
- if(code===last&&now-lastTime<3000)
-  return;
+ if(code===lastCode &&
+    now-lastTime<1500)return;
 
- last=code;
+ lastCode=code;
  lastTime=now;
  busy=true;
 
@@ -360,32 +794,30 @@ async function processScan(raw){
      false
     );
 
+    beep(false);
     return;
    }
 
+   status("Checking staff badge...",true);
+
    const result=await request(
-    "lookupStaff",
-    {qrCode:code}
+    "loginStaff",{qrCode:code}
    );
 
    if(!result.success){
-
-    status(result.message,false);
+    handleFailure(result);
     return;
    }
 
-   staffCode=code;
-   staffName=result.staffName;
-
-   document.getElementById(
-    "staff"
-   ).textContent="Welcome, "+staffName;
+   setStaff(result);
+   renderCounts(result.counts);
 
    status(
     "STAFF IDENTIFIED: "+staffName,
     true
    );
 
+   beep(true);
    return;
   }
 
@@ -396,69 +828,64 @@ async function processScan(raw){
     false
    );
 
+   beep(false);
    return;
   }
 
   if(!/^[A-Z0-9-]{8,35}$/i.test(code)){
 
    status("Invalid tracking number",false);
+
+   beep(false);
    return;
   }
 
-  const platform=document.getElementById(
-   "platform"
-  ).value;
+  const platform=$("platform").value;
 
   if(!platform){
 
    status(
-    "Please select Shopee or TikTok",
+    "Please select platform first",
     false
    );
 
+   beep(false);
    return;
   }
 
-  let courier=detectCourier(code);
+  const detected=detectCourier(code);
+  const selected=$("courier").value;
+
+  if(detected && selected &&
+     detected!==selected){
+
+   status(
+    "Courier mismatch: "+detected+
+    ". Check parcel and courier setting.",
+    false
+   );
+
+   beep(false);
+   return;
+  }
+
+  const courier=detected || selected;
 
   if(!courier){
 
-   const choice=prompt(
-    "Confirm Courier:\n"+
-    "1 = SPX\n"+
-    "2 = J&T\n"+
-    "3 = Ninja Van\n"+
-    "4 = BEST Express\n"+
-    "5 = Flash Express\n"+
-    "6 = Pos Laju\n"+
-    "7 = DHL\n"+
-    "8 = Other"
+   status(
+    "Unknown courier. Select courier and rescan.",
+    false
    );
 
-   const options={
-    "1":"SPX",
-    "2":"J&T",
-    "3":"Ninja Van",
-    "4":"BEST Express",
-    "5":"Flash Express",
-    "6":"Pos Laju",
-    "7":"DHL",
-    "8":"Other"
-   };
-
-   courier=options[choice];
-
-   if(!courier)return;
+   beep(false);
+   return;
   }
 
-  document.getElementById(
-   "status"
-  ).textContent="Saving parcel...";
+  status("Saving "+code+"...",true);
 
   const result=await request(
-   "saveParcel",
-   {
-    qrCode:staffCode,
+   "saveParcel",{
     tracking:code,
     courier:courier,
     platform:platform
@@ -467,26 +894,21 @@ async function processScan(raw){
 
   if(!result.success){
 
-   if(
-    String(result.message)
-    .toLowerCase().includes("duplicate")
-   ){
+   if(result.duplicate){
 
     duplicates++;
-    render();
+    renderHistory();
+
    }
 
-   status(result.message,false);
+   handleFailure(result);
    return;
   }
 
-  records.push({
-   tracking:result.tracking,
-   courier:result.courier,
-   batch:result.batch,
-   staff:result.staffName,
-   platform:platform
-  });
+  records.push(result);
+
+  renderCounts(result.counts);
+  renderHistory();
 
   status(
    "SAVED: "+result.courier+
@@ -495,7 +917,7 @@ async function processScan(raw){
    true
   );
 
-  render();
+  beep(true);
 
  }catch(e){
 
@@ -504,80 +926,57 @@ async function processScan(raw){
    false
   );
 
+  beep(false);
+
  }finally{
 
   busy=false;
+  lastTime=Date.now();
+  focusScanner();
 
  }
 }
 
-function render(){
+async function refreshCounts(){
 
- document.getElementById(
-  "total"
- ).textContent=records.length;
+ if(!staffName || busy)return;
 
- document.getElementById(
-  "dup"
- ).textContent=duplicates;
+ busy=true;
 
- const groups={
-  "SPX":"spx",
-  "J&T":"jt",
-  "Ninja Van":"ninja",
-  "BEST Express":"best"
- };
+ try{
 
- Object.keys(groups).forEach(c=>{
+  const result=await request("getCounts");
 
-  document.getElementById(
-   groups[c]
-  ).textContent=
-  records.filter(
-   r=>r.courier===c
-  ).length;
+  if(!result.success){
 
- });
+   handleFailure(result);
+   return;
 
- document.getElementById(
-  "other"
- ).textContent=
- records.filter(
-  r=>!groups[r.courier]
- ).length;
+  }
 
- const history=document.getElementById(
-  "history"
- );
+  renderCounts(result.counts);
 
- history.replaceChildren();
+  status("Today's count updated",true);
 
- records.slice(-15).reverse().forEach(r=>{
+ }catch(e){
 
-  const p=document.createElement("p");
+  status("Connection error",false);
 
-  p.textContent=
-   r.courier+" | "+
-   r.tracking+" | "+
-   r.batch;
+ }finally{
 
-  history.appendChild(p);
+  busy=false;
+  focusScanner();
 
- });
+ }
 }
 
 async function startCamera(){
 
+ await initAudio();
+
+ if(scanner)return;
+
  try{
-
-  audio=audio||new(
-   window.AudioContext||
-   window.webkitAudioContext
-  )();
-
-  await audio.resume();
-
-  if(scanner)return;
 
   scanner=new Html5Qrcode("reader");
 
@@ -591,55 +990,85 @@ async function startCamera(){
  }catch(e){
 
   scanner=null;
-  status("Camera Error: "+e,false);
+
+  status("Camera error: "+e,false);
 
  }
 }
 
 async function stopCamera(){
 
- if(scanner){
+ if(!scanner)return;
 
-  try{
+ try{
 
-   await scanner.stop();
-   scanner.clear();
+  await scanner.stop();
+  scanner.clear();
 
-  }catch(e){}
+ }catch(e){}
 
-  scanner=null;
+ scanner=null;
 
- }
+ focusScanner();
 }
 
 function manualScan(){
 
- if(busy)return;
+ if(busy){
 
- const input=document.getElementById(
-  "manual"
- );
+  status(
+   "Saving previous scan. Please rescan after confirmation.",
+   false
+  );
 
- const value=input.value;
+  beep(false);
+  return;
+ }
 
- input.value="";
+ const value=$("manual").value.trim();
+
+ if(!value)return;
+
+ $("manual").value="";
 
  processScan(value);
-
- input.focus();
 }
 
-document.getElementById(
- "manual"
-).addEventListener("keydown",e=>{
+$("manual").addEventListener(
+ "keydown",e=>{
 
- if(e.key==="Enter"){
+  if(e.key==="Enter"){
 
-  e.preventDefault();
-  manualScan();
+   e.preventDefault();
+   manualScan();
+
+  }
+ }
+);
+
+$("platform").value =
+ localStorage.getItem(
+  "utech_platform"
+ ) || "";
+
+$("platform").addEventListener(
+ "change",()=>{
+
+  localStorage.setItem(
+   "utech_platform",
+   $("platform").value
+  );
+
+  focusScanner();
 
  }
-});
+);
+
+$("courier").addEventListener(
+ "change",focusScanner
+);
+
+restoreSession();
 
 </script>
 </body>
